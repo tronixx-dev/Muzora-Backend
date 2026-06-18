@@ -57,4 +57,14 @@ router.delete('/:id', protect, adminOnly, async (req, res) => {
   }
 });
 
+// Bulk create artists
+router.post('/bulk', protect, adminOnly, async (req, res) => {
+  try {
+    const artists = await Artist.insertMany(req.body.artists);
+    res.status(201).json({ artists, count: artists.length });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;

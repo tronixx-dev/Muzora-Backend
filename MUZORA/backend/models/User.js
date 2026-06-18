@@ -7,8 +7,19 @@ const userSchema = new mongoose.Schema(
     email:    { type: String, required: true, unique: true, lowercase: true },
     password: { type: String, required: true, minlength: 6 },
     avatar:   { type: String, default: '' },
+    bio:      { type: String, default: '' },
     role:     { type: String, enum: ['user', 'admin'], default: 'user' },
-    likedSongs: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Song' }],
+    likedSongs:     [{ type: mongoose.Schema.Types.ObjectId, ref: 'Song' }],
+    followingArtists: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Artist' }],
+    notifications: [
+      {
+        message:   { type: String },
+        type:      { type: String, enum: ['new_song', 'new_album', 'system'], default: 'system' },
+        read:      { type: Boolean, default: false },
+        createdAt: { type: Date, default: Date.now },
+        link:      { type: String, default: '' },
+      }
+    ],
     recentlyPlayed: [
       {
         song:     { type: mongoose.Schema.Types.ObjectId, ref: 'Song' },

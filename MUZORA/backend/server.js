@@ -11,6 +11,7 @@ const albumRoutes = require('./routes/albums');
 const artistRoutes = require('./routes/artists');
 const playlistRoutes = require('./routes/playlists');
 const userRoutes = require('./routes/users');
+const commentRoutes = require('./routes/comments');
 
 const app = express();
 
@@ -27,6 +28,7 @@ app.use('/api/albums', albumRoutes);
 app.use('/api/artists', artistRoutes);
 app.use('/api/playlists', playlistRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/comments', commentRoutes);
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
