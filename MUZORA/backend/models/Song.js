@@ -17,6 +17,7 @@ const songSchema = new mongoose.Schema(
     trackNumber:       { type: Number },
     lyrics:            { type: String },
     tags:              [{ type: String }],
+    featured: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
