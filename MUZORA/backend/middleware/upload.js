@@ -2,7 +2,7 @@ const multer = require('multer');
 const { CloudinaryStorage } = require('multer-storage-cloudinary');
 const cloudinary = require('../config/cloudinary');
 
-const storage = new CloudinaryStorage({
+const songStorage = new CloudinaryStorage({
   cloudinary,
   params: async (req, file) => {
     if (file.fieldname === 'audio') {
@@ -20,12 +20,26 @@ const storage = new CloudinaryStorage({
   },
 });
 
+const artistStorage = new CloudinaryStorage({
+  cloudinary,
+  params: async () => ({
+    folder: 'muzora/artists',
+    resource_type: 'image',
+    transformation: [{ width: 800, height: 800, crop: 'fill' }],
+  }),
+});
+
 const uploadSongFiles = multer({
-  storage,
+  storage: songStorage,
   limits: { fileSize: 50 * 1024 * 1024 },
 }).fields([
   { name: 'audio', maxCount: 1 },
   { name: 'cover', maxCount: 1 },
 ]);
 
-module.exports = { uploadSongFiles };
+const uploadArtistImage = multer({
+  storage: artistStorage,
+  limits: { fileSize: 10 * 1024 * 1024 },
+}).single('image');
+
+module.exports = { uploadSongFiles, uploadArtistImage };

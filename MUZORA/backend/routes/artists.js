@@ -3,6 +3,7 @@ const router = express.Router();
 const Artist = require('../models/Artist');
 const Song = require('../models/Song');
 const { protect, adminOnly } = require('../middleware/auth');
+const { uploadArtistImage } = require('../middleware/upload');
 
 router.get('/', async (req, res) => {
   try {
@@ -29,9 +30,28 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-router.post('/', protect, adminOnly, async (req, res) => {
+router.post('/', protect, adminOnly, (req, res, next) => {
+  uploadArtistImage(req, res, (err) => {
+    if (err) return res.status(400).json({ error: err.message });
+    next();
+  });
+}, async (req, res) => {
   try {
-    const artist = await Artist.create(req.body);
+    const { name, bio, genres, verified } = req.body;
+    if (!name) return res.status(400).json({ error: 'Name is required' });
+
+    const artistData = {
+      name: name.trim(),
+      bio: bio || '',
+      genres: genres
+        ? genres.split(',').map((g) => g.trim()).filter(Boolean)
+        : [],
+      verified: verified === 'true' || verified === true,
+    };
+
+    if (req.file) artistData.imageUrl = req.file.path;
+
+    const artist = await Artist.create(artistData);
     res.status(201).json({ artist });
   } catch (err) {
     res.status(500).json({ error: err.message });

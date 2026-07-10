@@ -1,5 +1,6 @@
 const Song = require('../models/Song');
 const User = require('../models/User');
+const Album = require('../models/Album');
 const cloudinary = require('../config/cloudinary');
 
 exports.getAllSongs = async (req, res) => {
@@ -44,6 +45,15 @@ exports.uploadSong = async (req, res) => {
     if (!title) return res.status(400).json({ error: 'Title is required' });
     if (!artistId) return res.status(400).json({ error: 'Artist is required' });
 
+    let album = null;
+    if (albumId) {
+      album = await Album.findById(albumId);
+      if (!album) return res.status(400).json({ error: 'Album not found' });
+      if (String(album.artist) !== String(artistId)) {
+        return res.status(400).json({ error: 'Album does not belong to this artist' });
+      }
+    }
+
     const audioFile = req.files['audio'][0];
     const coverFile = req.files['cover'] ? req.files['cover'][0] : null;
 
@@ -60,6 +70,11 @@ exports.uploadSong = async (req, res) => {
       lyrics,
     });
 
+    if (album) {
+      album.songs.push(song._id);
+      await album.save();
+    }
+
     await song.populate('artist', 'name');
     res.status(201).json({ song });
   } catch (err) {
@@ -70,13 +85,29 @@ exports.uploadSong = async (req, res) => {
 
 exports.updateSong = async (req, res) => {
   try {
+    const existing = await Song.findById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Song not found' });
+
+    const oldAlbumId = existing.album ? String(existing.album) : null;
+    const newAlbumId = req.body.album !== undefined ? req.body.album || null : oldAlbumId;
+
     const song = await Song.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
       runValidators: true,
     })
       .populate('artist', 'name')
       .populate('album', 'title');
-    if (!song) return res.status(404).json({ error: 'Song not found' });
+
+    // Keep Album.songs in sync if the album assignment changed
+    if (newAlbumId !== oldAlbumId) {
+      if (oldAlbumId) {
+        await Album.findByIdAndUpdate(oldAlbumId, { $pull: { songs: song._id } });
+      }
+      if (newAlbumId) {
+        await Album.findByIdAndUpdate(newAlbumId, { $addToSet: { songs: song._id } });
+      }
+    }
+
     res.json({ song });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -87,9 +118,15 @@ exports.deleteSong = async (req, res) => {
   try {
     const song = await Song.findById(req.params.id);
     if (!song) return res.status(404).json({ error: 'Song not found' });
+
     if (song.cloudinaryAudioId) {
       await cloudinary.uploader.destroy(song.cloudinaryAudioId, { resource_type: 'video' });
     }
+
+    if (song.album) {
+      await Album.findByIdAndUpdate(song.album, { $pull: { songs: song._id } });
+    }
+
     await song.deleteOne();
     res.json({ message: 'Song deleted' });
   } catch (err) {
